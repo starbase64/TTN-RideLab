@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://tile.openstreetmap.org"><style>
+*{box-sizing:border-box}html,body,#map{width:100%;height:100%;margin:0;overflow:hidden}#map{position:relative;background:#112130}#tiles,img,canvas{position:absolute}canvas{inset:0;width:100%;height:100%}span,a{position:absolute;background:#112130ed;color:#f1f7fc;font:12px sans-serif;padding:6px;border-radius:6px}span{top:0;left:0}a{bottom:0;right:0}
+</style></head><body><div id="map"><div id="tiles"></div><canvas></canvas><span>Waiting for GPS position</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div><script>
+const tiles=document.querySelector('#tiles'), canvas=document.querySelector('canvas'), note=document.querySelector('span');
+let track=[],visible=false,scheduled=false,loX=Infinity,hiX=-Infinity,loY=Infinity,hiY=-Infinity;
+function resetRoute(){
+ track=[];loX=loY=Infinity;hiX=hiY=-Infinity;tiles.replaceChildren();
+ canvas.width=canvas.width;note.textContent='Waiting for GPS position';
+}
+function append(batch){
+ for(const [lat,lon,cut] of batch){
+  let x=(lon+180)/360;
+  if(track.length)x+=Math.round(track[track.length-1].x-x);
+  const a=Math.max(-85.0511,Math.min(85.0511,lat))*Math.PI/180;
+  const y=(1-Math.asinh(Math.tan(a))/Math.PI)/2;
+  track.push({x,y,cut});loX=Math.min(loX,x);hiX=Math.max(hiX,x);loY=Math.min(loY,y);hiY=Math.max(hiY,y);
+ }
+ redraw();
+}
+function redraw(){if(visible&&!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(visible)draw()})}}
+function draw(){
+ if(!track.length)return;
+ const w=innerWidth,h=innerHeight;
+ if(!w||!h)return;
+ const z=Math.max(0,Math.min(17,Math.floor(Math.log2(Math.min((w-52)/Math.max(1e-10,hiX-loX),(h-68)/Math.max(1e-10,hiY-loY))/256))));
+ const n=2**z,world=256*n, left=(loX+hiX)*world/2-w/2,top=(loY+hiY)*world/2-h/2;
+ const keep=new Set();
+ for(let tx=Math.floor(left/256);tx<=Math.floor((left+w)/256);tx++){
+ for(let ty=Math.max(0,Math.floor(top/256));ty<=Math.min(n-1,Math.floor((top+h)/256));ty++){
+  const id='t'+z+'_'+tx+'_'+ty;keep.add(id);
+  let img=document.getElementById(id);
+  if(!img){img=new Image(256,256);img.id=id;img.src='https://tile.openstreetmap.org/'+z+'/'+((tx%n+n)%n)+'/'+ty+'.png';tiles.append(img)}
+  img.style.left=(tx*256-left)+'px';img.style.top=(ty*256-top)+'px';
+ }}
+ for(const img of [...tiles.children])if(!keep.has(img.id))img.remove();
+ const d=devicePixelRatio;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+ const ctx=canvas.getContext('2d');ctx.scale(d,d);ctx.lineJoin='round';ctx.beginPath();
+ track.forEach((p,i)=>ctx[i===0||p.cut?'moveTo':'lineTo'](p.x*world-left,p.y*world-top));
+ for(const [color,width] of [['#08121c',6],['#57e7c7',3.5]]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ for(const [p,color] of [[track[0],'#11885d'],[track[track.length-1],'#197fd5']]){
+ ctx.beginPath();ctx.arc(p.x*world-left,p.y*world-top,5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()}
+ note.textContent='Start · Green   /   Last position · Blue';
+}
+addEventListener('resize',redraw);
+</script></body></html>

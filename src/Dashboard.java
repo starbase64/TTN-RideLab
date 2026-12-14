@@ -1,0 +1,130 @@
+package de.ttn.ridelab;
+import android.os.Bundle;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.content.res.ColorStateList;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+
+public final class Dashboard extends de.ttn.radtacho.Tacho {
+    int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
+    GradientDrawable surface(int top,int bottom,int edge,int radius){
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{top,bottom});
+        g.setCornerRadius(dp(radius));g.setStroke(dp(1),edge);return g;
+    }
+    void skin(View v,android.graphics.drawable.Drawable background){
+        int l=v.getPaddingLeft(),r=v.getPaddingRight(),t=v.getPaddingTop(),b=v.getPaddingBottom();
+        v.setBackground(background);v.setPadding(l,t,r,b);
+    }
+    interface Changed{void update();}
+    void watch(TextView v,Changed action){
+        v.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){action.update();}
+            public void afterTextChanged(Editable e){}
+        });
+    }
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        LinearLayout root=(LinearLayout)((ViewGroup)findViewById(android.R.id.content)).getChildAt(0);
+        decorate(root);
+        root.setBackgroundColor(Ocean.BG);
+        getWindow().setStatusBarColor(Ocean.BG);
+        getWindow().setNavigationBarColor(0xff101f2c);
+        LinearLayout status=(LinearLayout)root.getChildAt(0);
+        TextView sky=(TextView)status.getChildAt(1);
+        Changed fix=()->{
+            boolean ok=sky.getText().toString().endsWith(Lang.text("3D-Fix"));
+            if(Boolean.valueOf(ok).equals(status.getTag()))return;
+            status.setTag(ok);
+            skin(status,ok?surface(0xff17443f,0xff122e35,0xff25605a,16):surface(0xff332d23,0xff20262b,0xff564630,16));
+            sky.setTextColor(ok?Ocean.MINT:Ocean.GOLD);
+        };
+        for(int i=0;i<status.getChildCount();i++){
+            TextView t=(TextView)status.getChildAt(i);
+            t.setTextColor(i==2?Ocean.SUB:Ocean.TEXT);
+            t.setTextSize(i==2?12:14);
+        }
+        fix.update();watch(sky,fix);
+        ScrollView scroll=(ScrollView)root.getChildAt(1);
+        LinearLayout content=(LinearLayout)scroll.getChildAt(0);
+        LinearLayout drive=(LinearLayout)content.getChildAt(0);
+        View hero=drive.getChildAt(0);
+        skin(hero,Ocean.card(this,true));
+        LinearLayout speedColumn=(LinearLayout)((LinearLayout)hero).getChildAt(0);
+        TextView speed=(TextView)speedColumn.getChildAt(0);
+        speed.setTextColor(Ocean.MINT);speed.setTypeface(Typeface.DEFAULT_BOLD);speed.setLetterSpacing(-.04f);
+        TextView unit=(TextView)speedColumn.getChildAt(1);
+        unit.setTextColor(Ocean.SUB);unit.setTextSize(17);
+        LinearLayout grade=(LinearLayout)drive.getChildAt(2);
+        ((TextView)grade.getChildAt(1)).setTextColor(Ocean.GOLD);
+        TextView totals=(TextView)((LinearLayout)drive.getChildAt(3)).getChildAt(1);
+        totals.setTextColor(Ocean.MINT);
+        boolean de=Lang.locale()==Locale.GERMANY;
+        final View[] sections={drive,drive.getChildAt(3),content.getChildAt(1),content.getChildAt(3)};
+        Ocean.Nav nav=new Ocean.Nav(this,
+            de?new String[]{"Tacho","Profil","Karte","Testläufe"}:new String[]{"Speed","Profile","Map","Runs"},
+            new String[]{"speed","hill","map","bars"},index->{
+                int dest=index==0?0:Math.max(0,offset(sections[index],content)-dp(4));
+                scroll.smoothScrollTo(0,dest);
+            });
+        scroll.setOnScrollChangeListener((v,x,y,oldx,oldy)->{
+            int index=0;
+            for(int i=1;i<sections.length;i++){
+                int pos=offset(sections[i],content);
+                if(pos<=y+dp(18)||(i==3&&!scroll.canScrollVertically(1)&&y>0))index=i;
+            }
+            nav.show(index);
+        });
+        root.addView(Ocean.brand(this,"TTN RideLab","speed"),0,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+        scroll.setVerticalScrollBarEnabled(false);
+    }
+    private int offset(View child,ViewGroup ancestor){
+        Rect r=new Rect();child.getDrawingRect(r);ancestor.offsetDescendantRectToMyCoords(child,r);return r.top;
+    }
+    private void decorate(View view){
+        if(view instanceof android.webkit.WebView)return;
+        if(view instanceof Button){
+            Button b=(Button)view;
+            Changed update=()->{
+                String caption=b.getText().toString();
+                boolean stop=caption.equalsIgnoreCase(Lang.text("Stopp"));
+                boolean start=caption.equalsIgnoreCase("Start")||caption.equalsIgnoreCase(Lang.text("Speichern"));
+                Ocean.action(b,stop||caption.equalsIgnoreCase("Reset")?2:start?1:0);
+                if(caption.contains("▾")||caption.contains("▴"))b.setTextSize(12);
+            };
+            update.update();watch(b,update);return;
+        }
+        if(view instanceof TextView){
+            TextView t=(TextView)view;
+            float size=t.getTextSize()/getResources().getDisplayMetrics().scaledDensity;
+            t.setTextColor(size<15?Ocean.SUB:Ocean.TEXT);
+            if(size>=16)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            return;
+        }
+        if(!(view instanceof ViewGroup))return;
+        ViewGroup group=(ViewGroup)view;
+        if(group.getBackground() instanceof GradientDrawable){
+            skin(group,Ocean.card(this,false));
+            group.setElevation(0);
+        }
+        for(int i=0;i<group.getChildCount();i++){
+            View child=group.getChildAt(i);
+            if(child.getClass().getName().equals("de.ttn.radtacho.RideProfile")){
+                try{
+                    java.lang.reflect.Field field=child.getClass().getDeclaredField("points");field.setAccessible(true);
+                    @SuppressWarnings("unchecked") List<double[]> points=(List<double[]>)field.get(child);
+                    Terrain chart=new Terrain(this,points);
+                    ViewGroup.LayoutParams lp=child.getLayoutParams();
+                    group.removeViewAt(i);
+                    FrameLayout frame=new FrameLayout(this);group.addView(frame,i,lp);
+                    frame.addView(child);child.setAlpha(0f);frame.addView(chart);
+                    frame.getViewTreeObserver().addOnPreDrawListener(()->{chart.refresh();return true;});
+                }catch(ReflectiveOperationException ignored){}
+            }else decorate(child);
+        }
+    }
+}
