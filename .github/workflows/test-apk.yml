@@ -1,0 +1,35 @@
+name: Build standalone RideLab APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: contains(github.event.head_commit.message, '[release 2.4]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build separately installable APK
+        run: |
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          export SIGN_DIR="$RUNNER_TEMP/ridelab-signing"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -m 700 "$SIGN_DIR"
+          openssl rand -hex 32 > "$SIGN_DIR/pass"
+          keytool -genkeypair -storetype PKCS12 -alias test -keystore "$SIGN_DIR/release.p12" -storepass:file "$SIGN_DIR/pass" -keyalg RSA -keysize 3072 -dname "CN=RideLab standalone 2.4" -validity 3650
+          sed -i 's/package="de.ttn.ridelab"/package="de.ttn.ridelab.standalone24"/;s/android:label="TTN RideLab"/android:label="TTN RideLab 2.4"/' AndroidManifest.xml
+          bash build.sh
+          "$BUILD_TOOLS/aapt" dump badging ../TTN-RideLab-2.4.apk | head -n 8
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v2.4 ../TTN-RideLab-2.4.apk --target "$GITHUB_SHA" --title "TTN RideLab 2.4" --notes "Separat installierbare APK mit Teststeuerung und Stoppen & speichern unter der Karte. Existing RideLab installations are preserved."

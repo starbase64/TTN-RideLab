@@ -63,6 +63,7 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         TextView totals=(TextView)((LinearLayout)drive.getChildAt(3)).getChildAt(1);
         totals.setTextColor(Ocean.MINT);
         boolean de=Lang.locale()==Locale.GERMANY;
+        addRunControls(hero, content, de);
         final View[] sections={drive,drive.getChildAt(3),content.getChildAt(1),content.getChildAt(3)};
         Ocean.Nav nav=new Ocean.Nav(this,
             de?new String[]{"Tacho","Profil","Karte","Testläufe"}:new String[]{"Speed","Profile","Map","Runs"},
@@ -81,6 +82,54 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         root.addView(Ocean.brand(this,"TTN RideLab","speed"),0,new LinearLayout.LayoutParams(-1,-2));
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         scroll.setVerticalScrollBarEnabled(false);
+    }
+    private Button findButton(View view,String caption){
+        if(view instanceof Button && caption.equalsIgnoreCase(((Button)view).getText().toString()))
+            return (Button)view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                Button found=findButton(group.getChildAt(i),caption);
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
+    private void addRunControls(View hero,View runs,boolean de){
+        Button test=findButton(hero,"Start");
+        Button original=findButton(runs,Lang.text("Speichern"));
+        if(test==null||original==null)return;
+        LinearLayout row=(LinearLayout)original.getParent();
+        LinearLayout panel=(LinearLayout)row.getParent();
+        Button control=new Button(this);
+        control.setAllCaps(false);
+        panel.addView(control,panel.indexOfChild(row),new LinearLayout.LayoutParams(-1,-2));
+
+        // Keep the original save listener, including its folder and permission handling.
+        int slot=row.indexOfChild(original);
+        ViewGroup.LayoutParams layout=original.getLayoutParams();
+        row.removeView(original);
+        Button save=new Button(this);
+        save.setAllCaps(false);
+        row.addView(save,slot,layout);
+        Ocean.action(save,1);
+        Changed update=()->{
+            String caption=test.getText().toString();
+            boolean active=caption.equalsIgnoreCase(Lang.text("Stopp"));
+            boolean finished=caption.equalsIgnoreCase("Reset");
+            control.setText(active?(de?"Test stoppen":"Stop test"):finished?
+                (de?"Test zurücksetzen":"Reset test"):(de?"Test starten":"Start test"));
+            Ocean.action(control,active||finished?2:1);
+            save.setText(active?(de?"Stoppen & speichern":"Stop & save"):Lang.text("Speichern"));
+            save.setEnabled(active||finished);
+            save.setAlpha(save.isEnabled()?1f:.5f);
+        };
+        control.setOnClickListener(v->test.performClick());
+        save.setOnClickListener(v->{
+            if(test.getText().toString().equalsIgnoreCase(Lang.text("Stopp")))test.performClick();
+            if(test.getText().toString().equalsIgnoreCase("Reset"))original.performClick();
+        });
+        watch(test,update);update.update();
     }
     private int offset(View child,ViewGroup ancestor){
         Rect r=new Rect();child.getDrawingRect(r);ancestor.offsetDescendantRectToMyCoords(child,r);return r.top;
