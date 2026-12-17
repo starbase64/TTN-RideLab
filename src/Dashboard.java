@@ -80,8 +80,22 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
             nav.show(index);
         });
         root.addView(Ocean.brand(this,"TTN RideLab","speed"),0,new LinearLayout.LayoutParams(-1,-2));
+        ride = new RideRecording(this, de);
+        root.addView(ride.button,2,new LinearLayout.LayoutParams(-1,-2));
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         scroll.setVerticalScrollBarEnabled(false);
+    }
+    private RideRecording ride;
+    @Override public void onDestroy(){
+        if(ride!=null)ride.close();
+        super.onDestroy();
+    }
+    @Override public void onActivityResult(int request,int result,android.content.Intent data){
+        if(request==RideRecording.EXPORT && ride!=null){
+            if(result==RESULT_OK && data!=null && data.getData()!=null)ride.export(data.getData());
+            return;
+        }
+        super.onActivityResult(request,result,data);
     }
     private Button findButton(View view,String caption){
         if(view instanceof Button && caption.equalsIgnoreCase(((Button)view).getText().toString()))

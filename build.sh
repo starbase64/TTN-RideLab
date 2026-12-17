@@ -16,5 +16,5 @@ cp basis/classes.dex "$w/classes.dex"
 cp "$w/dex/classes.dex" "$w/classes2.dex"
 (cd "$w" && zip -q base.apk classes.dex classes2.dex)
 "$BUILD_TOOLS/zipalign" -f 4 "$w/base.apk" "$w/aligned.apk"
-"$BUILD_TOOLS/apksigner" sign --ks "${SIGN_DIR:-sign}/release.p12" --ks-pass "file:${SIGN_DIR:-sign}/pass" --out ../TTN-RideLab-2.4.apk "$w/aligned.apk"
-"$BUILD_TOOLS/apksigner" verify --verbose ../TTN-RideLab-2.4.apk
+"$BUILD_TOOLS/apksigner" sign --ks "${SIGN_DIR:-sign}/release.p12" --ks-pass "file:${SIGN_DIR:-sign}/pass" --out ../TTN-RideLab-2.5.apk "$w/aligned.apk"
+"$BUILD_TOOLS/apksigner" verify --verbose ../TTN-RideLab-2.5.apk
