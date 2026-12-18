@@ -2,7 +2,7 @@
 *{box-sizing:border-box}html,body,#map{width:100%;height:100%;margin:0;overflow:hidden}#map{position:relative;background:#112130}#tiles,img,canvas{position:absolute}canvas{inset:0;width:100%;height:100%}span,a{position:absolute;background:#112130ed;color:#f1f7fc;font:12px sans-serif;padding:6px;border-radius:6px}span{top:0;left:0}a{bottom:0;right:0}
 </style></head><body><div id="map"><div id="tiles"></div><canvas></canvas><span>Warte auf GPS-Position</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a></div><script>
 const tiles=document.querySelector('#tiles'), canvas=document.querySelector('canvas'), note=document.querySelector('span');
-let track=[],visible=false,scheduled=false,loX=Infinity,hiX=-Infinity,loY=Infinity,hiY=-Infinity;
+let track=[],visible=true,scheduled=false,loX=Infinity,hiX=-Infinity,loY=Infinity,hiY=-Infinity;
 function resetRoute(){
  track=[];loX=loY=Infinity;hiX=hiY=-Infinity;tiles.replaceChildren();
  canvas.width=canvas.width;note.textContent='Warte auf GPS-Position';
@@ -17,7 +17,7 @@ function append(batch){
  }
  redraw();
 }
-function redraw(){if(visible&&!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(visible)draw()})}}
+function redraw(){if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;draw()})}}
 function draw(){
  if(!track.length)return;
  const w=innerWidth,h=innerHeight;
@@ -40,6 +40,13 @@ function draw(){
  for(const [p,color] of [[track[0],'#11885d'],[track[track.length-1],'#197fd5']]){
  ctx.beginPath();ctx.arc(p.x*world-left,p.y*world-top,5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()}
  note.textContent='Start · Grün   /   Letzte Position · Blau';
+}
+function exportState(){
+ if(!track.length)return 'empty';
+ draw();
+ const images=[...tiles.children];
+ if(images.some(img=>img.complete&&!img.naturalWidth))return 'error';
+ return images.length&&images.every(img=>img.complete&&img.naturalWidth)?'ready':'loading';
 }
 addEventListener('resize',redraw);
 </script></body></html>

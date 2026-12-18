@@ -64,6 +64,7 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         totals.setTextColor(Ocean.MINT);
         boolean de=Lang.locale()==Locale.GERMANY;
         addRunControls(root, hero, content, de);
+        prepareMapExport(content, de);
         UpdateCheck.add(this, content, de);
         final View[] sections={drive,drive.getChildAt(3),content.getChildAt(1),content.getChildAt(3)};
         // Keep navigation targets bound to their original views before reordering cards.
@@ -84,7 +85,8 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
                 int dest=index==0?0:Math.max(0,offset(sections[index],content)-dp(4));
                 scroll.smoothScrollTo(0,dest);
             });
-        scroll.setOnScrollChangeListener((v,x,y,oldx,oldy)->{
+        scroll.getViewTreeObserver().addOnScrollChangedListener(()->{
+            int y=scroll.getScrollY();
             int index=0;
             for(int i=1;i<sections.length;i++){
                 int pos=offset(sections[i],content);
@@ -99,6 +101,56 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         scroll.setVerticalScrollBarEnabled(false);
         showFirstRunGuide(de);
     }
+    private android.webkit.WebView findMap(View view){
+        if(view instanceof android.webkit.WebView)return (android.webkit.WebView)view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                android.webkit.WebView map=findMap(group.getChildAt(i));
+                if(map!=null)return map;
+            }
+        }
+        return null;
+    }
+
+    private void prepareMapExport(View content,boolean de){
+        Button original=findButton(content,Lang.text("Bildexport"));
+        android.webkit.WebView map=findMap(content);
+        if(original==null||map==null)return;
+        LinearLayout row=(LinearLayout)original.getParent();
+        int slot=row.indexOfChild(original);
+        Button export=new Button(this);
+        export.setText(original.getText());
+        export.setAllCaps(false);
+        Ocean.action(export,0);
+        row.addView(export,slot,original.getLayoutParams());
+        original.setVisibility(View.GONE);
+        export.setOnClickListener(v->{
+            export.setEnabled(false);
+            awaitMap(map,original,export,de,android.os.SystemClock.uptimeMillis()+8000);
+        });
+    }
+
+    private void awaitMap(android.webkit.WebView map,Button original,Button export,boolean de,long deadline){
+        map.evaluateJavascript("typeof exportState==='function'?exportState():'loading'",state->{
+            if(isDestroyed()||isFinishing())return;
+            if("\"ready\"".equals(state)){
+                map.postVisualStateCallback(0,new android.webkit.WebView.VisualStateCallback(){
+                    public void onComplete(long id){
+                        export.setEnabled(true);
+                        if(!isDestroyed()&&!isFinishing())original.performClick();
+                    }
+                });
+            }else if("\"empty\"".equals(state)){
+                export.setEnabled(true);
+                original.performClick();
+            }else if("\"error\"".equals(state)||android.os.SystemClock.uptimeMillis()>=deadline){
+                export.setEnabled(true);
+                Toast.makeText(this,de?"Karte konnte nicht geladen werden. Bitte erneut versuchen.":"Map could not load. Please try again.",Toast.LENGTH_LONG).show();
+            }else map.postDelayed(()->awaitMap(map,original,export,de,deadline),150);
+        });
+    }
+
     private boolean hasTitle(View view,String title){
         if(view instanceof TextView)return title.contentEquals(((TextView)view).getText());
         if(view instanceof ViewGroup){
