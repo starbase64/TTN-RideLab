@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   publish:
-    if: contains(github.event.head_commit.message, '[release 2.5]')
+    if: contains(github.event.head_commit.message, '[release 2.6]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -25,11 +25,11 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           mkdir -m 700 "$SIGN_DIR"
           openssl rand -hex 32 > "$SIGN_DIR/pass"
-          keytool -genkeypair -storetype PKCS12 -alias test -keystore "$SIGN_DIR/release.p12" -storepass:file "$SIGN_DIR/pass" -keyalg RSA -keysize 3072 -dname "CN=RideLab standalone 2.5" -validity 3650
-          sed -i 's/package="de.ttn.ridelab"/package="de.ttn.ridelab.standalone25"/;s/android:label="TTN RideLab"/android:label="TTN RideLab 2.5"/' AndroidManifest.xml
+          keytool -genkeypair -storetype PKCS12 -alias test -keystore "$SIGN_DIR/release.p12" -storepass:file "$SIGN_DIR/pass" -keyalg RSA -keysize 3072 -dname "CN=RideLab standalone 2.6" -validity 3650
+          sed -i 's/package="de.ttn.ridelab"/package="de.ttn.ridelab.standalone26"/;s/android:label="TTN RideLab"/android:label="TTN RideLab 2.6"/' AndroidManifest.xml
           bash build.sh
-          "$BUILD_TOOLS/aapt" dump badging ../TTN-RideLab-2.5.apk | head -n 8
+          "$BUILD_TOOLS/aapt" dump badging ../TTN-RideLab-2.6.apk | head -n 8
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v2.5 ../TTN-RideLab-2.5.apk --target "$GITHUB_SHA" --title "TTN RideLab 2.5" --notes "Separate GPS ride recording with CSV export. Fahrtaufzeichnung mit eigenem Start und Stopp sowie CSV-Export."
+        run: gh release create v2.6 ../TTN-RideLab-2.6.apk --target "$GITHUB_SHA" --title "TTN RideLab 2.6" --notes "Fixed test controls below GPS and manual update checks. Feste Teststeuerung unter GPS und manuelle Updateprüfung."

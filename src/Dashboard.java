@@ -63,7 +63,8 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         TextView totals=(TextView)((LinearLayout)drive.getChildAt(3)).getChildAt(1);
         totals.setTextColor(Ocean.MINT);
         boolean de=Lang.locale()==Locale.GERMANY;
-        addRunControls(hero, content, de);
+        addRunControls(root, hero, content, de);
+        UpdateCheck.add(this, content, de);
         final View[] sections={drive,drive.getChildAt(3),content.getChildAt(1),content.getChildAt(3)};
         Ocean.Nav nav=new Ocean.Nav(this,
             de?new String[]{"Tacho","Profil","Karte","Testläufe"}:new String[]{"Speed","Profile","Map","Runs"},
@@ -81,7 +82,7 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         });
         root.addView(Ocean.brand(this,"TTN RideLab","speed"),0,new LinearLayout.LayoutParams(-1,-2));
         ride = new RideRecording(this, de);
-        root.addView(ride.button,2,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(ride.button,3,new LinearLayout.LayoutParams(-1,-2));
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         scroll.setVerticalScrollBarEnabled(false);
     }
@@ -109,23 +110,23 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         }
         return null;
     }
-    private void addRunControls(View hero,View runs,boolean de){
+    private void addRunControls(LinearLayout root,View hero,View runs,boolean de){
         Button test=findButton(hero,"Start");
         Button original=findButton(runs,Lang.text("Speichern"));
         if(test==null||original==null)return;
         LinearLayout row=(LinearLayout)original.getParent();
-        LinearLayout panel=(LinearLayout)row.getParent();
+        LinearLayout panel=new LinearLayout(this);
+        root.addView(panel,1,new LinearLayout.LayoutParams(-1,-2));
+        test.setVisibility(View.GONE);
         Button control=new Button(this);
         control.setAllCaps(false);
-        panel.addView(control,panel.indexOfChild(row),new LinearLayout.LayoutParams(-1,-2));
+        panel.addView(control,new LinearLayout.LayoutParams(0,-2,1));
 
         // Keep the original save listener, including its folder and permission handling.
-        int slot=row.indexOfChild(original);
-        ViewGroup.LayoutParams layout=original.getLayoutParams();
         row.removeView(original);
         Button save=new Button(this);
         save.setAllCaps(false);
-        row.addView(save,slot,layout);
+        panel.addView(save,new LinearLayout.LayoutParams(0,-2,1));
         Ocean.action(save,1);
         Changed update=()->{
             String caption=test.getText().toString();
