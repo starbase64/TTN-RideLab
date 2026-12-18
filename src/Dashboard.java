@@ -66,6 +66,18 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         addRunControls(root, hero, content, de);
         UpdateCheck.add(this, content, de);
         final View[] sections={drive,drive.getChildAt(3),content.getChildAt(1),content.getChildAt(3)};
+        // Keep navigation targets bound to their original views before reordering cards.
+        String gradeTitle=Lang.text("Steigung in Fahrtrichtung");
+        for(int i=1;i<drive.getChildCount();i++){
+            View card=drive.getChildAt(i);
+            if(hasTitle(card,gradeTitle)){
+                if(i!=1){
+                    drive.removeViewAt(i);
+                    drive.addView(card,1);
+                }
+                break;
+            }
+        }
         Ocean.Nav nav=new Ocean.Nav(this,
             de?new String[]{"Tacho","Profil","Karte","Testläufe"}:new String[]{"Speed","Profile","Map","Runs"},
             new String[]{"speed","hill","map","bars"},index->{
@@ -85,6 +97,35 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         root.addView(ride.button,3,new LinearLayout.LayoutParams(-1,-2));
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         scroll.setVerticalScrollBarEnabled(false);
+        showFirstRunGuide(de);
+    }
+    private boolean hasTitle(View view,String title){
+        if(view instanceof TextView)return title.contentEquals(((TextView)view).getText());
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                if(hasTitle(group.getChildAt(i),title))return true;
+            }
+        }
+        return false;
+    }
+
+    private void showFirstRunGuide(boolean de){
+        android.content.SharedPreferences prefs=getSharedPreferences("introduction",MODE_PRIVATE);
+        if(prefs.getBoolean("seen",false))return;
+        String guide=de
+            ? "Fahrt starten zeichnet deine GPS-Strecke auf. Mit Fahrt stoppen kannst du sie als CSV speichern.\n\n"
+              + "Test starten beginnt einen Beschleunigungs- oder Bremstest. Test stoppen beendet die Messung. Stoppen & speichern führt beide Schritte aus. Test zurücksetzen bereitet den nächsten Lauf vor.\n\n"
+              + "Unten wechselst du zwischen Tacho, Profil, Karte und Testläufen. Mit Laden öffnest du einen gespeicherten Test. Auf Updates prüfen findest du am Seitenende."
+            : "Start ride records your GPS route. Tap Stop ride to save it as a CSV.\n\n"
+              + "Start test begins an acceleration or braking test. Stop test ends the measurement. Stop & save does both. Reset test prepares the next run.\n\n"
+              + "Use the bottom bar to switch between Speed, Profile, Map and Runs. Tap Load to open a saved test. Check for updates is at the end of the page.";
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(de?"Willkommen bei TTN RideLab":"Welcome to TTN RideLab")
+            .setMessage(guide)
+            .setPositiveButton(de?"Los geht’s":"Get started",(dialog,which)->prefs.edit().putBoolean("seen",true).apply())
+            .setOnCancelListener(dialog->prefs.edit().putBoolean("seen",true).apply())
+            .show();
     }
     private RideRecording ride;
     @Override public void onDestroy(){
