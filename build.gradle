@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' version '8.7.3' }
 android {
  namespace 'de.ttn.ridelab'; compileSdk 35
- defaultConfig { applicationId 'de.ttn.ridelab'; minSdk 26; targetSdk 35; versionCode 21; versionName '2.10' }
+ defaultConfig { applicationId 'de.ttn.ridelab'; minSdk 26; targetSdk 35; versionCode 22; versionName '2.11' }
  sourceSets.main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs=['src']; res.srcDirs=['res']; assets.srcDirs=['assets'] }
 }
 dependencies { compileOnly files('buildstub.jar') }

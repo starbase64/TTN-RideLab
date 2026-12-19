@@ -1,5 +1,6 @@
 package de.ttn.ridelab;
 import de.ttn.ui.AppInfo;
+import de.ttn.ui.SystemFrame;
 import android.os.Bundle;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -32,8 +33,8 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         LinearLayout root=(LinearLayout)((ViewGroup)findViewById(android.R.id.content)).getChildAt(0);
         decorate(root);
         root.setBackgroundColor(Ocean.BG);
-        getWindow().setStatusBarColor(Ocean.BG);
-        getWindow().setNavigationBarColor(0xff101f2c);
+
+
         LinearLayout status=(LinearLayout)root.getChildAt(0);
         TextView sky=(TextView)status.getChildAt(1);
         Changed fix=()->{
@@ -98,12 +99,18 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         LinearLayout brand=Ocean.brand(this,"TTN RideLab","speed");
         ((LinearLayout.LayoutParams)brand.getChildAt(1).getLayoutParams()).width=0;
         ((LinearLayout.LayoutParams)brand.getChildAt(1).getLayoutParams()).weight=1;
-        brand.addView(AppInfo.icon(this,()->AppInfo.show(this,"https://github.com/starbase64/TTN-RideLab",()->UpdateCheck.check(this,de))),Ocean.dp(this,48),Ocean.dp(this,48));
+        Button info=AppInfo.icon(this,()->AppInfo.show(this,"https://github.com/starbase64/TTN-RideLab",()->UpdateCheck.check(this,de)));
+        info.setText(de?"ⓘ  App-Info":"ⓘ  App info");
+        info.setAllCaps(false);
+        info.setTextSize(16);
+        info.setPadding(dp(10),0,dp(10),0);
+        brand.addView(info,-2,dp(48));
         root.addView(brand,0,new LinearLayout.LayoutParams(-1,-2));
         ride = new RideRecording(this, de);
         root.addView(ride.button,3,new LinearLayout.LayoutParams(-1,-2));
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         scroll.setVerticalScrollBarEnabled(false);
+        SystemFrame.install(this);
         showFirstRunGuide(de);
     }
     private android.webkit.WebView findMap(View view){
