@@ -1,6 +1,7 @@
 package de.ttn.ridelab;
 
 import android.app.Activity;
+import de.ttn.update.UpdateInstall;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -13,16 +14,7 @@ import java.util.Scanner;
 import org.json.JSONObject;
 
 final class UpdateCheck {
-    static void add(Activity activity, LinearLayout content, boolean de) {
-        Button button = new Button(activity);
-        String label = de ? "Auf Updates prüfen" : "Check for updates";
-        button.setText(label);
-        button.setAllCaps(false);
-        Ocean.action(button, 0);
-        content.addView(button, new LinearLayout.LayoutParams(-1, -2));
-        button.setOnClickListener(v -> {
-            button.setEnabled(false);
-            button.setText(de ? "Prüfe Version …" : "Checking version …");
+    static void check(Activity activity, boolean de) {
             new Thread(() -> {
                 String newer = null;
                 String message;
@@ -47,8 +39,6 @@ final class UpdateCheck {
                 final String update = newer, status = message;
                 activity.runOnUiThread(() -> {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
-                    button.setText(label);
-                    button.setEnabled(true);
                     if (update == null) {
                         Toast.makeText(activity, status, Toast.LENGTH_LONG).show();
                         return;
@@ -57,15 +47,11 @@ final class UpdateCheck {
                         .setMessage(de ? "Eine neue Version ist verfügbar." : "A new version is available.")
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(de ? "Download öffnen" : "Open download", (dialog, which) -> {
-                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/starbase64/TTN-RideLab/releases/tag/" + Uri.encode(update)));
-                            try { activity.startActivity(intent); }
-                            catch (android.content.ActivityNotFoundException error) {
-                                Toast.makeText(activity, de ? "Kein Browser verfügbar." : "No browser available.", Toast.LENGTH_LONG).show();
-                            }
+                            String version=update.substring(1);
+                            UpdateInstall.open(activity,"https://github.com/starbase64/TTN-RideLab/releases/download/"+update+"/TTN-RideLab-"+version+".apk",version,0);
                         }).show();
                 });
             }).start();
-        });
     }
 
     private static int compare(String a, String b) {

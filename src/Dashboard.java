@@ -1,4 +1,5 @@
 package de.ttn.ridelab;
+import de.ttn.ui.AppInfo;
 import android.os.Bundle;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -65,7 +66,7 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
         boolean de=Lang.locale()==Locale.GERMANY;
         addRunControls(root, hero, content, de);
         prepareMapExport(content, de);
-        UpdateCheck.add(this, content, de);
+        
         final View[] sections={drive,drive.getChildAt(3),content.getChildAt(1),content.getChildAt(3)};
         // Keep navigation targets bound to their original views before reordering cards.
         String gradeTitle=Lang.text("Steigung in Fahrtrichtung");
@@ -94,7 +95,11 @@ public final class Dashboard extends de.ttn.radtacho.Tacho {
             }
             nav.show(index);
         });
-        root.addView(Ocean.brand(this,"TTN RideLab","speed"),0,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout brand=Ocean.brand(this,"TTN RideLab","speed");
+        ((LinearLayout.LayoutParams)brand.getChildAt(1).getLayoutParams()).width=0;
+        ((LinearLayout.LayoutParams)brand.getChildAt(1).getLayoutParams()).weight=1;
+        brand.addView(AppInfo.icon(this,()->AppInfo.show(this,"https://github.com/starbase64/TTN-RideLab",()->UpdateCheck.check(this,de))),Ocean.dp(this,48),Ocean.dp(this,48));
+        root.addView(brand,0,new LinearLayout.LayoutParams(-1,-2));
         ride = new RideRecording(this, de);
         root.addView(ride.button,3,new LinearLayout.LayoutParams(-1,-2));
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
