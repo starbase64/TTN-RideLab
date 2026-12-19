@@ -1,0 +1,24 @@
+name: Publish verified Android APK
+on:
+  push:
+    branches: [publish-ride-v2-11]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50467328226 -n firebase-update -D "$RUNNER_TEMP/input"
+          cp "$RUNNER_TEMP/input/unsigned.apk" "$RUNNER_TEMP/base.apk"
+          echo '77fcb638d0432bf4ed12f68d54bea8167dc7a06eefe0535c7459db423d684eff  '"$RUNNER_TEMP/base.apk" | sha256sum -c -
+          cat release-input/ride/part* | zstd -qd --long=27 --patch-from="$RUNNER_TEMP/base.apk" -o "TTN-RideLab-2.11.apk"
+          echo 'd1a53b112892c555f4ee6274198690b6cd395c0e7553fbc0fc48acc18037f830  TTN-RideLab-2.11.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "TTN-RideLab-2.11.apk"
+          gh release create "v2.11" "TTN-RideLab-2.11.apk" --target 9c4ea12a4a42b9a2e58e4578af41d3651df1b6c7 --title "TTN-RideLab-2.11" --notes "Reguläre signierte RideLab-Reihe. Separat signierte Standalone 2.8 ist nicht updatekompatibel." --latest=true
