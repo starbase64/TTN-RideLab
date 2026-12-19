@@ -1,0 +1,23 @@
+name: Bottom navigation ride 2.12
+on:
+  push:
+    branches: [firebase-updates-ride]
+    paths: ['.github/workflows/nav-ride-2.12.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.11 -p TTN-RideLab-2.11.apk -O proxy.apk
+          echo 'd1a53b112892c555f4ee6274198690b6cd395c0e7553fbc0fc48acc18037f830  proxy.apk' | sha256sum -c
+          git apply nav-design/ride-2.12.patch
+          echo 'c46a5c601b54b3b1f8e9fe63b3236ff4d87fe92be02101b9ce684c3b478b7042  proxy.apk' | sha256sum -c
+          mv proxy.apk TTN-RideLab-2.12.apk
+          gh release create v2.12 TTN-RideLab-2.12.apk --target "$GITHUB_SHA" --latest=true --title 'TTN-RideLab 2.12' --notes 'Navigation am unteren Rand mit richtungsabhängiger Sichtbarkeit.'
+          gh release download v2.12 -p TTN-RideLab-2.12.apk -O download.apk
+          cmp download.apk TTN-RideLab-2.12.apk
