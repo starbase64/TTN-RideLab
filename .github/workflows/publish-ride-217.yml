@@ -1,0 +1,30 @@
+name: Publish tested RideLab 2.17
+on:
+  push:
+    branches: [publish-ride-217]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file=TTN-RideLab-2.17.apk
+          xz -dc ride217.apk.xz > "$file"
+          echo "0e9728b729e89185addc7365ad938a7a0657bb3c0a0cfa854247b7dfee4a03b3  $file" | sha256sum -c
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs "$file" | grep 'certificate SHA-256 digest: 8cbad14b8c21d9306e3fb4739f9eaea421a5c684cc925439c32d26193c0bfec0'
+          "$bt/aapt" dump badging "$file" > check.txt
+          grep "name='de.ttn.ridelab' versionCode='28' versionName='2.17'" check.txt
+          sed -n '/^## v2.17 /,/^## v2.16 /p' CHANGELOG.md | sed '1d;$d' > notes
+          grep -Fx 'versionCode: 28' notes
+          gh release create v2.17 "$file" --target ba8dc6b6dc5ec6fdd7314c5eccb7bb9c371eab43 --latest=true --title 'TTN RideLab 2.17' -F notes
+          gh release download v2.17 -p "$file" -O received.apk
+          cmp received.apk "$file"
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v2.17
