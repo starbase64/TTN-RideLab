@@ -1,10 +1,12 @@
 # TTN RideLab
 
-[TTN-RideLab-2.16.apk](https://github.com/starbase64/TTN-RideLab/releases/download/v2.16/TTN-RideLab-2.16.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-RideLab-2.17.apk](https://github.com/starbase64/TTN-RideLab/releases/download/v2.17/TTN-RideLab-2.17.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
 [English](#english) · [Deutsch](#deutsch)
 
 ## English
+
+The new full-screen level shows slope in degrees and percent. Tap Level at the top right of the speedometer. Rest the long edge on the surface in landscape orientation. The measurement compensates for tilt around that edge. Hold freezes the reading and Set zero sets a relative reference.
 
 TTN RideLab is an Android GPS speedometer for testing e-scooters and bicycles. It shows speed, road gradient and GPS reception. Record an acceleration or braking run, then compare two vehicles on the same distance axis.
 
@@ -17,6 +19,8 @@ TTN RideLab is an Android GPS speedometer for testing e-scooters and bicycles. I
 3. Choose an acceleration or brake test and tap **Start**. After the run, scroll below the map to save it or load a reference run. You can also export the elevation profile and map as a PNG or the GPS route as KML.
 
 ## Deutsch
+
+Die neue Vollbild-Wasserwaage zeigt die Steigung in Grad und Prozent. Im Tacho oben rechts auf „Wasserwaage“ tippen. Das Handy im Querformat mit der langen Kante auflegen. Kippen um diese Kante wird bei der Messung ausgeglichen. „Halten“ friert den Messwert ein. „Null setzen“ verwendet die aktuelle Neigung als Referenz.
 
 TTN RideLab ist ein Android-GPS-Tacho für E-Scooter- und Fahrradtests. Die App zeigt Geschwindigkeit, Steigung und GPS-Empfang. Du kannst einen Beschleunigungs- oder Bremstest aufzeichnen und anschließend zwei Fahrzeuge über dieselbe Streckenachse vergleichen.
 

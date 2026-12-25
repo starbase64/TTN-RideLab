@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v2.17 · 2026-12-25
+
+Die neue Vollbild-Wasserwaage zeigt die Steigung in Grad und Prozent. Im Tacho oben rechts auf „Wasserwaage“ tippen. Das Handy im Querformat mit der langen Kante auflegen. Kippen um diese Kante wird bei der Messung ausgeglichen. „Halten“ friert den Messwert ein. „Null setzen“ verwendet die aktuelle Neigung als Referenz.
+
+The new full-screen level shows slope in degrees and percent. Tap Level at the top right of the speedometer. Rest the long edge on the surface in landscape orientation. The measurement compensates for tilt around that edge. Hold freezes the reading and Set zero sets a relative reference.
+
+versionCode: 28
+
 ## v2.16 · 2026-12-20
 
 GPS, Tacho, Steigung und Diagramme verwenden die gewählten Farben von Pearl und Obsidian. Auch die Beschriftung des Höhenprofils und die Symbole wechseln mit dem Design.
